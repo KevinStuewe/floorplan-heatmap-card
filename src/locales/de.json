@@ -54,6 +54,8 @@
     "editor.fieldPitch": "Höhenwinkel",
     "editor.fieldWallHeight": "Wandhöhe",
     "editor.viewAngleNote": "Diese Winkel sind der Ausgangspunkt. In der Karte selbst lässt sich das Modell jederzeit mit der Maus drehen — das bleibt aber eine reine Ansichtssache und überschreibt die Voreinstellung hier nicht.",
+    "editor.allowRotation": "Drehen der Ansicht per Ziehen erlauben",
+    "editor.allowRotationNote": "Zum Abschalten für ein festes Bild: Ziehen auf der Karte dreht das Modell nicht mehr, und die Seite scrollt beim Wischen über die Karte ganz normal (praktisch auf Touchscreens).",
     "editor.showWalls": "Wände, Türen und Fenster",
     "editor.showRoomLabels": "Raumnamen",
     "editor.showValues": "Messwerte an den Sensoren",

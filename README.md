@@ -126,6 +126,7 @@ box.
 | `yaw` | Rotation around the vertical axis in degrees, −180…180 |
 | `pitch` | Elevation angle in degrees: `90` = straight down from above, smaller = flatter. Below 12° the floor matrix becomes singular, so it's clamped there |
 | `wall_height` | Wall height in meters |
+| `allow_rotation` | `true` (default) = drag to rotate/tilt the model. `false` = fixed image: dragging no longer rotates it and the page scrolls normally when you swipe over the card (useful on touch screens) |
 
 Component dimensions (wall thickness 24/12 cm, door height 2.0 m, window
 sill 0.9 m, lintel 2.1 m) are hardcoded and derived from the floor plan via
@@ -191,6 +192,7 @@ view_mode: flat         # flat = top-down view | tilted = 2.5D with walls
 yaw: -22                # degrees, rotation around the vertical axis
 pitch: 58               # degrees elevation angle; 90 = straight down
 wall_height: 2.5        # meters
+allow_rotation: true    # false = fixed image, no drag-to-rotate (page scrolls over the card)
 
 cell_size: 8            # grid resolution in px, smaller = more precise, slower
 sensor_radius: 0.4      # meters; area around the measurement point with a fixed value

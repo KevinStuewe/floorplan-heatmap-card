@@ -54,6 +54,8 @@
     "editor.fieldPitch": "Tilt angle",
     "editor.fieldWallHeight": "Wall height",
     "editor.viewAngleNote": "These angles are just the starting point. In the card itself, you can rotate the model with the mouse at any time — that's purely a viewing choice and won't overwrite the default set here.",
+    "editor.allowRotation": "Allow rotating the view by dragging",
+    "editor.allowRotationNote": "Turn this off for a fixed image: dragging on the card no longer rotates the model, and the page scrolls normally when you swipe over it (handy on touch screens).",
     "editor.showWalls": "Walls, doors, and windows",
     "editor.showRoomLabels": "Room names",
     "editor.showValues": "Values at sensors",

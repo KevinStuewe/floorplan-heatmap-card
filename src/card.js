@@ -62,8 +62,10 @@ const CARD_STYLES = `
     background: var(--fh-stage-bg, rgba(127,140,158,0.10));
   }
   .stage canvas { display: block; width: 100%; height: 100%; }
-  .stage.tilted { cursor: grab; touch-action: none; }
-  .stage.tilted.turning { cursor: grabbing; }
+  /* touch-action: none swallows vertical swipes, so the page can't scroll
+     while a finger is on the card — only claim it when dragging rotates. */
+  .stage.rotatable { cursor: grab; touch-action: none; }
+  .stage.rotatable.turning { cursor: grabbing; }
   .stage .reset {
     position: absolute; right: 8px; top: 8px;
     display: none; align-items: center; gap: 5px;
@@ -72,7 +74,7 @@ const CARD_STYLES = `
     font-size: 11px; font-weight: 600; font-family: inherit;
     cursor: pointer; backdrop-filter: blur(3px);
   }
-  .stage.tilted.moved .reset { display: inline-flex; }
+  .stage.rotatable.moved .reset { display: inline-flex; }
   .stage .reset:hover { background: rgba(20,24,32,.9); }
   .chips { position: absolute; inset: 0; pointer-events: none; }
   .chip {
@@ -621,6 +623,7 @@ export class FloorplanHeatmapCard extends HTMLElement {
     });
 
     this._stage.classList.toggle('tilted', cfg.view_mode === 'tilted');
+    this._stage.classList.toggle('rotatable', cfg.view_mode === 'tilted' && cfg.allow_rotation);
     this._stage.addEventListener('pointermove', (e) => this._onPointerMove(e));
     this._stage.addEventListener('pointerleave', () => this._tooltip.classList.remove('show'));
     this._stage.addEventListener('pointerdown', (e) => this._onPointerDown(e));
@@ -1555,7 +1558,7 @@ export class FloorplanHeatmapCard extends HTMLElement {
   }
 
   _onPointerDown(event) {
-    if (this._config.view_mode !== 'tilted' || event.button !== 0) return;
+    if (this._config.view_mode !== 'tilted' || !this._config.allow_rotation || event.button !== 0) return;
     // Chips should stay clickable and not trigger a rotation.
     if (event.target.closest && event.target.closest('.chip, .reset')) return;
     this._turn = {

@@ -53,6 +53,7 @@ export const DEFAULTS = {
   yaw: -22,            // degrees, rotation around the vertical axis
   pitch: 58,           // degrees of elevation angle; 90 = straight down from above
   wall_height: 2.5,    // meters
+  allow_rotation: true, // false = fixed image: no drag-to-rotate, the page scrolls over the card
 };
 
 export const VIEW_MODES = ['flat', 'tilted'];
@@ -145,6 +146,8 @@ export function normalizeConfig(raw) {
   // longer invertible — hover values could then no longer be resolved.
   config.pitch = Math.min(90, Math.max(12, num(config.pitch, DEFAULTS.pitch)));
   config.wall_height = Math.min(8, Math.max(0.5, num(config.wall_height, DEFAULTS.wall_height)));
+  // Opt-out flag: anything but an explicit `false` keeps the old behaviour.
+  config.allow_rotation = config.allow_rotation !== false;
   return config;
 }
 
