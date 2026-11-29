@@ -29,6 +29,10 @@ import {
 
 const CARD_STYLES = `
   :host { display: block; }
+  /* Author display rules (flex, …) beat the UA's [hidden] { display: none },
+     so toggling .hidden would silently do nothing on those elements
+     (empty state, legend, header, …). Make the attribute always win. */
+  [hidden] { display: none !important; }
   ha-card {
     overflow: hidden;
     display: flex;
@@ -167,9 +171,6 @@ const CARD_STYLES = `
     font-size: 11px;
     color: var(--secondary-text-color);
     font-variant-numeric: tabular-nums;
-  }
-  .timeline[hidden] {
-    display: none !important;
   }
   .timeline .time {
     min-width: 128px;
@@ -392,7 +393,6 @@ const CARD_STYLES = `
     font-size: 13px;
     line-height: 1.5;
   }
-  .empty[hidden] { display: none !important; }
   .empty .big { font-size: 26px; opacity: 0.65; }
 `;
 
