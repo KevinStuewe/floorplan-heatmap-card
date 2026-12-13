@@ -126,6 +126,7 @@ konvexer Quader ist.
 | `yaw` | Drehung um die Hochachse in Grad, −180…180 |
 | `pitch` | Höhenwinkel in Grad: `90` = senkrecht von oben, kleiner = flacher. Unter 12° wird die Bodenmatrix singulär, deshalb dort begrenzt |
 | `wall_height` | Wandhöhe in Metern |
+| `allow_rotation` | `true` (Standard) = Modell per Ziehen drehen/kippen. `false` = festes Bild: Ziehen dreht nicht mehr, und die Seite scrollt beim Wischen über die Karte normal (praktisch auf Touchscreens) |
 
 Die Bauteilmaße (Wanddicke 24/12 cm, Türhöhe 2,0 m, Fensterbrüstung 0,9 m,
 Sturz 2,1 m) sind fest verdrahtet und leiten sich über `px_per_meter` aus
@@ -192,6 +193,7 @@ view_mode: flat         # flat = Draufsicht | tilted = 2,5D mit Wänden
 yaw: -22                # Grad, Drehung um die Hochachse
 pitch: 58               # Grad Höhenwinkel; 90 = senkrecht von oben
 wall_height: 2.5        # Meter
+allow_rotation: true    # false = festes Bild, kein Drehen per Ziehen (Seite scrollt über der Karte)
 
 cell_size: 8            # Gitterauflösung in px, kleiner = genauer, langsamer
 sensor_radius: 0.4      # Meter; Fläche um den Messpunkt mit festem Wert

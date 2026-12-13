@@ -88,3 +88,11 @@ test('timeline settings are normalized to safe limits', () => {
   assert.equal(minimums.history_hours, 1);
   assert.equal(minimums.history_step_minutes, 1);
 });
+test('allow_rotation ist standardmäßig an und nur ein explizites false schaltet es ab', () => {
+  assert.equal(normalizeConfig({}).allow_rotation, true);
+  assert.equal(normalizeConfig({ allow_rotation: true }).allow_rotation, true);
+  assert.equal(normalizeConfig({ allow_rotation: false }).allow_rotation, false);
+  // Müll im YAML darf eine bestehende Karte nicht plötzlich sperren.
+  assert.equal(normalizeConfig({ allow_rotation: null }).allow_rotation, true);
+  assert.equal(normalizeConfig({ allow_rotation: 0 }).allow_rotation, true);
+});

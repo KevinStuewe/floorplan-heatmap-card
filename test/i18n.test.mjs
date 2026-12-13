@@ -38,3 +38,10 @@ test('timeline strings use English fallback for unsupported languages', () => {
   assert.equal(t('fr', 'timeline.play'), 'Play');
   assert.equal(t('fr', 'timeline.today'), 'Today');
 });
+
+test('rotation lock strings exist in English and German', () => {
+  for (const key of ['editor.allowRotation', 'editor.allowRotationNote']) {
+    assert.notEqual(t('en', key), key, `missing English translation for ${key}`);
+    assert.notEqual(t('de', key), key, `missing German translation for ${key}`);
+  }
+});

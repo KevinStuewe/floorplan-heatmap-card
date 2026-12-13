@@ -351,6 +351,11 @@ export class FloorplanHeatmapCardEditor extends HTMLElement {
               <input type="range" data-key="wall_height" min="1" max="4" step="0.05" value="${cfg.wall_height}">
             </div>
             <div class="note">${tr('editor.viewAngleNote')}</div>
+            <div class="field" style="margin-top:12px">
+              <label class="check"><input type="checkbox" data-key="allow_rotation" ${cfg.allow_rotation ? 'checked' : ''}>
+                ${tr('editor.allowRotation')}</label>
+              <div class="note">${tr('editor.allowRotationNote')}</div>
+            </div>
           </div>
         </div>
 
