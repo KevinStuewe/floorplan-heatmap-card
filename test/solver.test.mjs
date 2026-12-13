@@ -1,6 +1,6 @@
 /**
- * Prüft das Kernversprechen der Karte: Wände dämpfen, Öffnungen lassen
- * durch — und zwar messbar, nicht nur optisch.
+ * Checks the card's core promise: walls damp, openings let heat
+ * through — measurably, not just visually.
  *
  *   node --test test/
  */
@@ -13,8 +13,8 @@ import { normalizeConfig, buildWalls } from '../src/model.js';
 import { computeIsotherms } from '../src/isotherms.js';
 
 /**
- * Zwei gleich große Räume nebeneinander, die sich eine Wand bei x = 300
- * teilen. Links ein 24-°C-Sensor, rechts ein 18-°C-Sensor.
+ * Two equally sized rooms side by side, sharing a wall at x = 300.
+ * A 24 °C sensor on the left, an 18 °C sensor on the right.
  *
  *   0        300        600
  *   ┌─────────┬─────────┐  0
@@ -27,14 +27,14 @@ function twoRooms(openings = []) {
     px_per_meter: 50,
     floorplan: {
       rooms: [
-        { id: 'left', name: 'Links', points: [[0, 0], [300, 0], [300, 400], [0, 400]] },
-        { id: 'right', name: 'Rechts', points: [[300, 0], [600, 0], [600, 400], [300, 400]] },
+        { id: 'left', name: 'Left', points: [[0, 0], [300, 0], [300, 400], [0, 400]] },
+        { id: 'right', name: 'Right', points: [[300, 0], [600, 0], [600, 400], [300, 400]] },
       ],
       walls: [],
       openings,
       sensors: [
-        { id: 's1', x: 100, y: 200, entity: 'sensor.a', name: 'Links' },
-        { id: 's2', x: 500, y: 200, entity: 'sensor.b', name: 'Rechts' },
+        { id: 's1', x: 100, y: 200, entity: 'sensor.a', name: 'Left' },
+        { id: 's2', x: 500, y: 200, entity: 'sensor.b', name: 'Right' },
       ],
     },
   });
@@ -47,43 +47,43 @@ function fieldFor(config) {
     sensorRadius: config.sensor_radius,
     transmittance: config.transmittance,
   });
-  assert.equal(field.solve([24, 18]), true, 'Feld sollte lösbar sein');
+  assert.equal(field.solve([24, 18]), true, 'field should be solvable');
   return field;
 }
 
-test('Raumkanten werden automatisch als Innen- bzw. Außenwand erkannt', () => {
+test('room edges are automatically classified as interior or exterior walls', () => {
   const walls = buildWalls(twoRooms().floorplan);
   const shared = walls.filter(
     (w) => Math.round(w.x1) === 300 && Math.round(w.x2) === 300
   );
-  assert.ok(shared.length >= 1, 'die geteilte Wand bei x=300 muss existieren');
+  assert.ok(shared.length >= 1, 'the shared wall at x=300 must exist');
   assert.ok(
     shared.every((w) => w.type === 'interior'),
-    'eine Wand zwischen zwei Räumen ist eine Innenwand'
+    'a wall between two rooms is an interior wall'
   );
 
   const outer = walls.find((w) => Math.round(w.y1) === 0 && Math.round(w.y2) === 0 && w.x1 < 300);
-  assert.equal(outer.type, 'exterior', 'die obere Kante grenzt an nichts → Außenwand');
+  assert.equal(outer.type, 'exterior', 'the top edge borders nothing → exterior wall');
 });
 
-test('deckungsgleiche Raumkanten werden nicht doppelt gezählt', () => {
+test('coincident room edges are not counted twice', () => {
   const walls = buildWalls(twoRooms().floorplan);
   const shared = walls.filter((w) => Math.round(w.x1) === 300 && Math.round(w.x2) === 300);
-  assert.equal(shared.length, 1, 'die geteilte Wand darf nur einmal in der Liste stehen');
+  assert.equal(shared.length, 1, 'the shared wall must appear only once in the list');
 });
 
-test('eine geschlossene Innenwand hält die Räume nahe an ihren Sensoren', () => {
+test('a closed interior wall keeps the rooms close to their sensors', () => {
   const field = fieldFor(twoRooms());
-  // Direkt links und rechts der Trennwand gemessen.
+  // Measured directly left and right of the dividing wall.
   const left = field.sample(280, 200);
   const right = field.sample(320, 200);
 
-  assert.ok(left > 23.0, `links an der Wand sollte warm bleiben, war ${left.toFixed(2)}`);
-  assert.ok(right < 19.0, `rechts an der Wand sollte kühl bleiben, war ${right.toFixed(2)}`);
-  assert.ok(left - right > 3.5, `über die Wand muss ein deutlicher Sprung liegen, war ${(left - right).toFixed(2)}`);
+  assert.ok(left > 23.0, `left of the wall should stay warm, was ${left.toFixed(2)}`);
+  assert.ok(right < 19.0, `right of the wall should stay cool, was ${right.toFixed(2)}`);
+  assert.ok(left - right > 3.5, `there must be a clear jump across the wall, was ${(left - right).toFixed(2)}`);
 });
 
-test('ein offener Durchgang koppelt die Räume spürbar', () => {
+test('an open passage noticeably couples the rooms', () => {
   const closed = fieldFor(twoRooms());
   const open = fieldFor(
     twoRooms([{ id: 'o1', x: 300, y: 200, angle: Math.PI / 2, width: 90, type: 'passage' }])
@@ -94,11 +94,11 @@ test('ein offener Durchgang koppelt die Räume spürbar', () => {
 
   assert.ok(
     jumpOpen < jumpClosed * 0.5,
-    `der Durchgang muss den Sprung mindestens halbieren: zu ${jumpOpen.toFixed(2)} statt ${jumpClosed.toFixed(2)}`
+    `the passage must at least halve the jump: to ${jumpOpen.toFixed(2)} instead of ${jumpClosed.toFixed(2)}`
   );
 });
 
-test('eine Tür liegt zwischen offenem Durchgang und geschlossener Wand', () => {
+test('a door lies between an open passage and a closed wall', () => {
   const at = (type) =>
     fieldFor(twoRooms([{ id: 'o1', x: 300, y: 200, angle: Math.PI / 2, width: 90, type }]));
   const jump = (f) => f.sample(280, 200) - f.sample(320, 200);
@@ -107,48 +107,48 @@ test('eine Tür liegt zwischen offenem Durchgang und geschlossener Wand', () => 
   const door = jump(at('door'));
   const closed = jump(fieldFor(twoRooms()));
 
-  assert.ok(passage < door, `Durchgang muss durchlässiger sein als Tür (${passage.toFixed(2)} < ${door.toFixed(2)})`);
-  assert.ok(door < closed, `Tür muss durchlässiger sein als volle Wand (${door.toFixed(2)} < ${closed.toFixed(2)})`);
+  assert.ok(passage < door, `passage must be more permeable than door (${passage.toFixed(2)} < ${door.toFixed(2)})`);
+  assert.ok(door < closed, `door must be more permeable than a solid wall (${door.toFixed(2)} < ${closed.toFixed(2)})`);
 });
 
-test('die Öffnung wirkt auch dann, wenn sie nur auf einer der beiden Raumkanten sitzt', () => {
-  // Beide Räume haben an x=300 eine eigene Polygonkante. Weil Öffnungen
-  // eigenständige Geometrie sind, muss eine einzelne Tür beide öffnen.
+test('an opening takes effect even when it sits on only one of the two room edges', () => {
+  // Both rooms have their own polygon edge at x=300. Because openings
+  // are standalone geometry, a single door has to open both.
   const field = fieldFor(
     twoRooms([{ id: 'o1', x: 300, y: 200, angle: Math.PI / 2, width: 90, type: 'passage' }])
   );
   const jump = field.sample(280, 200) - field.sample(320, 200);
-  assert.ok(jump < 1.5, `durch den Durchgang darf kaum noch ein Sprung bleiben, war ${jump.toFixed(2)}`);
+  assert.ok(jump < 1.5, `hardly any jump may remain through the passage, was ${jump.toFixed(2)}`);
 });
 
-test('das Feld bleibt zwischen den Sensorwerten — keine Über- oder Unterschwinger', () => {
+test('the field stays between the sensor values — no overshoot or undershoot', () => {
   const field = fieldFor(twoRooms());
   for (let i = 0; i < field.n; i++) {
     if (!field.inside[i] || !field.reach[i]) continue;
     assert.ok(
       field.T[i] >= 18 - 1e-3 && field.T[i] <= 24 + 1e-3,
-      `Zelle ${i} liegt mit ${field.T[i].toFixed(3)} außerhalb von [18, 24]`
+      `cell ${i} at ${field.T[i].toFixed(3)} lies outside [18, 24]`
     );
   }
 });
 
-test('am Sensor steht der Sensorwert', () => {
+test('the field equals the sensor value at the sensor', () => {
   const field = fieldFor(twoRooms());
   assert.ok(Math.abs(field.sample(100, 200) - 24) < 0.05);
   assert.ok(Math.abs(field.sample(500, 200) - 18) < 0.05);
 });
 
-test('Flächen außerhalb der Räume liefern keinen Wert', () => {
+test('areas outside the rooms yield no value', () => {
   const field = fieldFor(twoRooms());
-  assert.ok(Number.isNaN(field.sample(-100, 200)), 'links außerhalb');
-  assert.ok(Number.isNaN(field.sample(300, 600)), 'unterhalb');
+  assert.ok(Number.isNaN(field.sample(-100, 200)), 'outside to the left');
+  assert.ok(Number.isNaN(field.sample(300, 600)), 'below');
 });
 
-test('ein einzelner Sensor füllt die Fläche mit seinem Wert', () => {
+test('a single sensor fills the area with its value', () => {
   const config = normalizeConfig({
     cell_size: 8,
     floorplan: {
-      rooms: [{ id: 'r', name: 'Raum', points: [[0, 0], [200, 0], [200, 200], [0, 200]] }],
+      rooms: [{ id: 'r', name: 'Room', points: [[0, 0], [200, 0], [200, 200], [0, 200]] }],
       sensors: [{ id: 's', x: 100, y: 100, entity: 'sensor.a' }],
     },
   });
@@ -159,10 +159,10 @@ test('ein einzelner Sensor füllt die Fläche mit seinem Wert', () => {
     sensorRadius: config.sensor_radius,
   });
   assert.equal(field.solve([21.5]), true);
-  assert.ok(Math.abs(field.sample(20, 20) - 21.5) < 0.01, 'auch in der Ecke');
+  assert.ok(Math.abs(field.sample(20, 20) - 21.5) < 0.01, 'in the corner too');
 });
 
-test('ohne verwertbare Messwerte gibt es kein Feld', () => {
+test('without usable readings there is no field', () => {
   const config = twoRooms();
   const field = new HeatField(config.floorplan, {
     cellSize: config.cell_size,
@@ -174,7 +174,7 @@ test('ohne verwertbare Messwerte gibt es kein Feld', () => {
   assert.equal(field.T, null);
 });
 
-test('ein Raum ohne Sensor hinter einer dichten Wand bleibt unerreichbar', () => {
+test('a room without a sensor behind a sealed wall stays unreachable', () => {
   const config = normalizeConfig({
     cell_size: 8,
     transmittance: { exterior: 0, interior: 0, door: 0, window: 0, passage: 1 },
@@ -193,23 +193,23 @@ test('ein Raum ohne Sensor hinter einer dichten Wand bleibt unerreichbar', () =>
     sensorRadius: config.sensor_radius,
   });
   assert.equal(field.solve([22]), true);
-  assert.ok(Number.isNaN(field.sample(500, 100)), 'Raum B darf keinen erfundenen Wert bekommen');
+  assert.ok(Number.isNaN(field.sample(500, 100)), 'room B must not get an invented value');
 });
 
-test('warmer Neustart liefert dasselbe Ergebnis wie ein kalter Lauf', () => {
+test('a warm restart gives the same result as a cold run', () => {
   const config = twoRooms();
   const field = fieldFor(config);
   const cold = field.sample(320, 200);
 
-  field.solve([24, 18]); // zweiter Lauf, diesmal warm gestartet
+  field.solve([24, 18]); // second run, this time warm-started
   const warm = field.sample(320, 200);
   assert.ok(Math.abs(cold - warm) < 0.02, `warm ${warm.toFixed(3)} vs. kalt ${cold.toFixed(3)}`);
 });
 
-test('die Wandwirkung hängt nicht von der Gitterauflösung ab', () => {
-  // Ohne die Umrechnung "Wand = so und so viele Meter Luft" würde eine
-  // Wand bei feinem Gitter relativ immer schwächer, weil die Luft davor
-  // aus mehr Zellen besteht, die Wand aber immer nur aus einer Kante.
+test('the wall effect does not depend on grid resolution', () => {
+  // Without the conversion "wall = so many meters of air", a wall would
+  // get relatively weaker on a finer grid, because the air in front of it
+  // consists of more cells while the wall is always just one edge.
   const jumps = [4, 6, 8, 12, 16].map((cell) => {
     const config = twoRooms();
     config.cell_size = cell;
@@ -220,14 +220,14 @@ test('die Wandwirkung hängt nicht von der Gitterauflösung ab', () => {
   const min = Math.min(...jumps), max = Math.max(...jumps);
   assert.ok(
     max - min < 0.5,
-    `der Sprung an der Wand darf über alle Auflösungen kaum schwanken, war ${jumps.map((j) => j.toFixed(2)).join(' / ')}`
+    `the jump at the wall should barely vary across resolutions, was ${jumps.map((j) => j.toFixed(2)).join(' / ')}`
   );
 });
 
-test('eine Wand auf einer Zellmittelpunkt-Linie dämpft nicht doppelt', () => {
-  // Bei cell_size 8 fällt die Trennwand bei x = 300 genau auf eine Linie
-  // von Zellmittelpunkten. Fänden beide angrenzenden Gitterkanten die
-  // Wand, wäre die Dämmung dort schlagartig doppelt so stark.
+test('a wall on a line of cell centers does not damp twice', () => {
+  // With cell_size 8, the dividing wall at x = 300 falls exactly on a
+  // line of cell centers. If both adjacent grid edges picked up the wall,
+  // the insulation there would suddenly be twice as strong.
   const aligned = twoRooms();
   aligned.cell_size = 8;
   const offset = twoRooms();
@@ -239,11 +239,11 @@ test('eine Wand auf einer Zellmittelpunkt-Linie dämpft nicht doppelt', () => {
   };
   assert.ok(
     Math.abs(jump(aligned) - jump(offset)) < 0.3,
-    'zufällige Gitterausrichtung darf das Ergebnis nicht verschieben'
+    'incidental grid alignment must not shift the result'
   );
 });
 
-test('Isothermen liegen im Wertebereich des Feldes', () => {
+test('isotherms lie within the value range of the field', () => {
   const field = fieldFor(twoRooms());
   const bands = computeIsotherms(field, 0.5);
   assert.ok(bands.length > 3, `es sollten mehrere Isothermen entstehen, waren ${bands.length}`);

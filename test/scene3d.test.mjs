@@ -1,10 +1,10 @@
 /**
- * Die 2,5D-Geometrie ohne Browser prüfen: was von einer Wand übrig bleibt,
- * wenn eine Tür, ein Fenster oder ein Durchgang darin sitzt.
+ * Checks the 2.5D geometry without a browser: what is left of a wall
+ * when a door, a window or a passage sits in it.
  *
- * renderScene bekommt zusätzlich einen Attrappen-Kontext — der fängt
- * wenigstens Tippfehler und falsche Aufrufe im Zeichenpfad ab, den ich
- * sonst nirgends ausführen könnte.
+ * renderScene also gets a mock context — it at least catches typos and
+ * wrong calls in the drawing path, which could not be exercised
+ * anywhere else.
  */
 
 import test from 'node:test';
@@ -25,8 +25,8 @@ function plan(openings = []) {
     cell_size: 10,
     floorplan: {
       rooms: [
-        { id: 'l', name: 'Links', points: [[0, 0], [300, 0], [300, 400], [0, 400]] },
-        { id: 'r', name: 'Rechts', points: [[300, 0], [600, 0], [600, 400], [300, 400]] },
+        { id: 'l', name: 'Left', points: [[0, 0], [300, 0], [300, 400], [0, 400]] },
+        { id: 'r', name: 'Right', points: [[300, 0], [600, 0], [600, 400], [300, 400]] },
       ],
       openings,
       sensors: [
@@ -39,10 +39,10 @@ function plan(openings = []) {
 
 const solids = (openings) => wallSolids(plan(openings), { pxPerMeter: PX_PER_M, wallHeight: WALL_H });
 
-/** Die Baukörper, die auf der Trennwand bei x = 300 sitzen. */
+/** The solids that sit on the dividing wall at x = 300. */
 const onDivider = (list) => list.filter((s) => Math.round(s.x1) === 300 && Math.round(s.x2) === 300);
 
-/** Steht an der Stelle y auf der Trennwand in dieser Höhe etwas? */
+/** Is there anything on the dividing wall at position y and this height? */
 function solidAt(list, y, z) {
   return onDivider(list).some((s) => {
     const lo = Math.min(s.y1, s.y2), hi = Math.max(s.y1, s.y2);
@@ -52,59 +52,59 @@ function solidAt(list, y, z) {
 
 const doorAt = (type) => [{ id: 'o', x: 300, y: 200, angle: Math.PI / 2, width: 90, type }];
 
-test('eine Wand ohne Öffnung ist ein durchgehender Quader über die volle Höhe', () => {
+test('a wall without openings is one continuous full-height box', () => {
   const divider = onDivider(solids([]));
   assert.equal(divider.length, 1);
   assert.equal(divider[0].z0, 0);
   assert.ok(Math.abs(divider[0].z1 - HEIGHT_PX) < 1e-9);
 });
 
-test('ein Durchgang lässt die Wand dort vollständig weg', () => {
+test('a passage removes the wall there completely', () => {
   const list = solids(doorAt('passage'));
-  assert.ok(!solidAt(list, 200, 10), 'unten muss die Öffnung frei sein');
-  assert.ok(!solidAt(list, 200, HEIGHT_PX - 10), 'und oben ebenso — ein Durchgang geht bis zur Decke');
-  assert.ok(solidAt(list, 40, 10), 'neben der Öffnung steht die Wand weiter');
-  assert.ok(solidAt(list, 360, 10), 'auf der anderen Seite auch');
+  assert.ok(!solidAt(list, 200, 10), 'the opening must be clear at the bottom');
+  assert.ok(!solidAt(list, 200, HEIGHT_PX - 10), 'and at the top too — a passage goes up to the ceiling');
+  assert.ok(solidAt(list, 40, 10), 'the wall continues next to the opening');
+  assert.ok(solidAt(list, 360, 10), 'on the other side as well');
 });
 
-test('eine Tür lässt nur den Sturz darüber stehen', () => {
+test('a door leaves only the lintel above it', () => {
   const list = solids(doorAt('door'));
   const doorTop = GEOMETRY.doorHeight * PX_PER_M;
-  assert.ok(!solidAt(list, 200, doorTop - 10), 'unterhalb der Türhöhe ist die Wand offen');
-  assert.ok(solidAt(list, 200, doorTop + 10), 'oberhalb sitzt der Sturz');
-  assert.ok(solidAt(list, 40, 10), 'neben der Tür bleibt die Wand stehen');
+  assert.ok(!solidAt(list, 200, doorTop - 10), 'the wall is open below door height');
+  assert.ok(solidAt(list, 200, doorTop + 10), 'the lintel sits above');
+  assert.ok(solidAt(list, 40, 10), 'the wall remains next to the door');
 });
 
-test('ein Fenster bekommt Brüstung, Sturz und eine Scheibe dazwischen', () => {
+test('a window gets a sill, a lintel and a pane in between', () => {
   const list = solids(doorAt('window'));
   const sill = GEOMETRY.windowSill * PX_PER_M;
   const head = GEOMETRY.windowHead * PX_PER_M;
 
-  assert.ok(solidAt(list, 200, sill / 2), 'unter dem Fenster steht die Brüstung');
-  assert.ok(!solidAt(list, 200, (sill + head) / 2), 'auf Fensterhöhe ist die Wand offen');
-  assert.ok(solidAt(list, 200, head + 5), 'darüber sitzt der Sturz');
+  assert.ok(solidAt(list, 200, sill / 2), 'the sill stands below the window');
+  assert.ok(!solidAt(list, 200, (sill + head) / 2), 'the wall is open at window height');
+  assert.ok(solidAt(list, 200, head + 5), 'the lintel sits above it');
 
   const panes = onDivider(list).filter((s) => s.glass);
-  assert.equal(panes.length, 1, 'genau eine Scheibe');
+  assert.equal(panes.length, 1, 'exactly one pane');
   assert.ok(Math.abs(panes[0].z0 - sill) < 1e-9 && Math.abs(panes[0].z1 - head) < 1e-9);
 });
 
-test('Außenwände sind dicker als Innenwände', () => {
+test('exterior walls are thicker than interior walls', () => {
   const list = solids([]);
   const inner = onDivider(list)[0];
   const outer = list.find((s) => s.exterior);
-  assert.ok(outer, 'die Außenkanten müssen als solche erkannt sein');
-  assert.ok(outer.halfT > inner.halfT, `außen ${outer.halfT} muss dicker sein als innen ${inner.halfT}`);
+  assert.ok(outer, 'the outer edges must be recognized as such');
+  assert.ok(outer.halfT > inner.halfT, `exterior ${outer.halfT} must be thicker than interior ${inner.halfT}`);
 });
 
-test('die Wandhöhe schlägt auf die Baukörper durch', () => {
+test('wall height carries through to the wall geometry', () => {
   const low = wallSolids(plan([]), { pxPerMeter: PX_PER_M, wallHeight: 2.0 });
   assert.ok(Math.abs(onDivider(low)[0].z1 - 100) < 1e-9);
 });
 
-/* --- Rauchtest des Zeichenpfads ------------------------------------ */
+/* --- Smoke test of the drawing path -------------------------------- */
 
-/** Zeichenkontext-Attrappe: zählt nur mit, was aufgerufen wurde. */
+/** Mock drawing context: only counts what was called. */
 function mockContext() {
   const counts = {};
   const record = (name) => (...args) => { counts[name] = (counts[name] || 0) + 1; return args; };
@@ -157,33 +157,33 @@ function scene(openings, overrides = {}) {
   return { ctx, result, projection, floorplan };
 }
 
-test('renderScene läuft durch und zeichnet Boden, Wände und Beschriftungen', () => {
+test('renderScene runs and draws floor, walls and labels', () => {
   const { ctx, result } = scene([]);
-  assert.equal(ctx.counts.drawImage, 1, 'die Heatmap wird genau einmal auf den Boden gelegt');
-  assert.equal(ctx.counts.transform, 1, 'und dafür genau einmal die Bodenmatrix gesetzt');
-  assert.ok(ctx.counts.fill > 10, 'die Wandflächen müssen gefüllt werden');
-  assert.equal(ctx.counts.fillText, 2, 'ein Raumname je Raum');
+  assert.equal(ctx.counts.drawImage, 1, 'the heatmap is laid onto the floor exactly once');
+  assert.equal(ctx.counts.transform, 1, 'and the floor matrix is set exactly once for it');
+  assert.ok(ctx.counts.fill > 10, 'the wall faces must be filled');
+  assert.equal(ctx.counts.fillText, 2, 'one room name per room');
   assert.equal(result.sensors.length, 2);
 });
 
-test('die zurückgegebenen Sensorpunkte liegen auf Messhöhe über dem Fußpunkt', () => {
+test('returned sensor points sit at measurement height above their base point', () => {
   const { result, projection, floorplan } = scene([]);
   floorplan.sensors.forEach((s, i) => {
     const expected = projection.project(s.x, s.y, GEOMETRY.sensorHeight * PX_PER_M);
     assert.ok(Math.abs(result.sensors[i].x - expected.x) < 1e-9);
     assert.ok(Math.abs(result.sensors[i].y - expected.y) < 1e-9);
-    assert.ok(result.sensors[i].y < result.sensors[i].floorY, 'der Chip sitzt über dem Bodenpunkt');
+    assert.ok(result.sensors[i].y < result.sensors[i].floorY, 'the chip sits above the floor point');
   });
 });
 
-test('ohne Wände wird deutlich weniger gezeichnet', () => {
+test('without walls, much less is drawn', () => {
   const withWalls = scene([]).ctx.counts.fill;
   const without = scene([], { showWalls: false }).ctx.counts.fill || 0;
-  assert.ok(without < withWalls, `${without} muss kleiner sein als ${withWalls}`);
+  assert.ok(without < withWalls, `${without} must be less than ${withWalls}`);
 });
 
-test('ein Fenster erzeugt zusätzliche Glasflächen', () => {
+test('a window adds glass faces', () => {
   const plain = scene([]).ctx.counts.fill;
   const glazed = scene(doorAt('window')).ctx.counts.fill;
-  assert.ok(glazed > plain, `mit Fenster ${glazed} vs. ohne ${plain}`);
+  assert.ok(glazed > plain, `with window ${glazed} vs. without ${plain}`);
 });

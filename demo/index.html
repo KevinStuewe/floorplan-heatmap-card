@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grundriss-Heatmap — Demo</title>
+<title>Floor plan heatmap — Demo</title>
 <style>
   :root {
     color-scheme: dark;
@@ -61,86 +61,86 @@
 <body>
 
 <div>
-  <h1>Grundriss-Heatmap — Demo</h1>
+  <h1>Floor plan heatmap — Demo</h1>
   <p class="lead">
-    Die Karte läuft hier ohne Home Assistant; <code>hass</code> ist nachgebaut.
-    An den Reglern rechts lässt sich beobachten, wie Wände die Wärme aufhalten und
-    Türen sie durchlassen — das Bad ist über eine Tür angebunden, die Küche über
-    einen offenen Durchgang.
+    The card runs here without Home Assistant; <code>hass</code> is faked.
+    Use the sliders on the right to watch walls hold back heat and doors
+    let it through — the bathroom (Bad) is connected via a door, the kitchen
+    (Küche) via an open passage.
   </p>
   <div id="cardHost"></div>
 </div>
 
 <div>
   <div class="panel">
-    <h2>Messwerte</h2>
+    <h2>Readings</h2>
     <div id="sliders"></div>
   </div>
 
   <div class="panel">
-    <h2>Ansicht</h2>
+    <h2>View</h2>
     <div class="seg">
-      <button data-view="flat" class="active">Draufsicht</button>
-      <button data-view="tilted">2,5D</button>
+      <button data-view="flat" class="active">Top-down</button>
+      <button data-view="tilted">2.5D</button>
     </div>
     <div id="angleControls" hidden style="margin-top:14px">
       <div class="slider">
-        <label><span>Drehung</span><b id="yawOut">-22°</b></label>
+        <label><span>Rotation</span><b id="yawOut">-22°</b></label>
         <input type="range" id="yaw" min="-180" max="180" step="1" value="-22">
       </div>
       <div class="slider">
-        <label><span>Höhenwinkel</span><b id="pitchOut">58°</b></label>
+        <label><span>Tilt angle</span><b id="pitchOut">58°</b></label>
         <input type="range" id="pitch" min="12" max="90" step="1" value="58">
       </div>
       <div class="slider">
-        <label><span>Wandhöhe</span><b id="wallOut">2.50 m</b></label>
+        <label><span>Wall height</span><b id="wallOut">2.50 m</b></label>
         <input type="range" id="wallHeight" min="1" max="4" step="0.05" value="2.5">
       </div>
-      <div class="note">Im Bild selbst lässt sich das Modell auch direkt mit der Maus drehen.</div>
+      <div class="note">You can also rotate the model directly with the mouse in the image.</div>
     </div>
   </div>
 
   <div class="panel">
-    <h2>Darstellung</h2>
+    <h2>Display</h2>
     <select id="palette">
-      <option value="coolwarm">Kalt–Warm (empfohlen)</option>
+      <option value="coolwarm">Cool–Warm (recommended)</option>
       <option value="thermal">Thermal</option>
       <option value="viridis">Viridis</option>
       <option value="inferno">Inferno</option>
       <option value="turbo">Turbo</option>
     </select>
-    <button id="toggleIso">Isothermen umschalten</button>
-    <button id="toggleWalls">Wände umschalten</button>
-    <button id="toggleAuto">Automatische Skala umschalten</button>
+    <button id="toggleIso">Toggle isotherms</button>
+    <button id="toggleWalls">Toggle walls</button>
+    <button id="toggleAuto">Toggle automatic range</button>
   </div>
 
   <div class="panel">
     <h2>Editor</h2>
-    <button class="primary" id="openEditor">Grundriss &amp; Sensoren bearbeiten</button>
+    <button class="primary" id="openEditor">Edit floor plan &amp; sensors</button>
     <div class="note">
-      Öffnet dasselbe Vollbild-Werkzeug wie in Lovelace. Änderungen wirken sofort
-      auf die Karte links. Tastenkürzel: V/R/W/D/S/X/M, Cmd+Z, Esc.
+      Opens the same fullscreen tool as in Lovelace. Changes apply immediately
+      to the card on the left. Shortcuts: V/R/W/D/S/X/M, Cmd+Z, Esc.
     </div>
   </div>
 
   <div class="panel">
-    <h2>Sprache</h2>
+    <h2>Language</h2>
     <div class="seg">
       <button data-lang="de" class="active">Deutsch</button>
       <button data-lang="en">English</button>
     </div>
-    <div class="note">Simuliert hass.language — genau so erkennt die Karte die Sprache in Home Assistant.</div>
+    <div class="note">Simulates hass.language — this is exactly how the card detects the language in Home Assistant.</div>
   </div>
 
   <div class="panel">
-    <h2>Konfiguration</h2>
-    <button id="dumpYaml">YAML in der Konsole ausgeben</button>
-    <div class="note">Die vollständige Card-Konfiguration als YAML — genau so kommt sie in Lovelace.</div>
+    <h2>Configuration</h2>
+    <button id="dumpYaml">Print YAML to the console</button>
+    <div class="note">The full card configuration as YAML — exactly as it goes into Lovelace.</div>
   </div>
 </div>
 
 <script>
-  // Minimaler Ersatz für das ha-card-Element von Home Assistant.
+  // Minimal stand-in for Home Assistant's ha-card element.
   class HaCard extends HTMLElement {
     constructor() {
       super();
@@ -241,7 +241,7 @@ function refresh() {
   card.hass = buildHass();
 }
 
-// --- Regler ---------------------------------------------------------
+// --- Sliders --------------------------------------------------------
 const slidersEl = document.getElementById('sliders');
 SENSORS.forEach((s, i) => {
   const wrap = document.createElement('div');
@@ -257,7 +257,7 @@ SENSORS.forEach((s, i) => {
   slidersEl.appendChild(wrap);
 });
 
-// --- Ansicht --------------------------------------------------------
+// --- View -----------------------------------------------------------
 const angleControls = document.getElementById('angleControls');
 document.querySelectorAll('[data-view]').forEach((btn) => {
   btn.onclick = () => {
@@ -279,7 +279,7 @@ bindAngle('yaw', 'yaw', 'yawOut', (v) => `${Math.round(v)}\u00b0`);
 bindAngle('pitch', 'pitch', 'pitchOut', (v) => `${Math.round(v)}\u00b0`);
 bindAngle('wallHeight', 'wall_height', 'wallOut', (v) => `${v.toFixed(2)} m`);
 
-// --- Sprache ----------------------------------------------------------
+// --- Language ---------------------------------------------------------
 document.querySelectorAll('[data-lang]').forEach((btn) => {
   btn.onclick = () => {
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.remove('active'));
@@ -289,7 +289,7 @@ document.querySelectorAll('[data-lang]').forEach((btn) => {
   };
 });
 
-// --- Darstellung ----------------------------------------------------
+// --- Display --------------------------------------------------------
 document.getElementById('palette').onchange = (e) => { config.palette = e.target.value; refresh(); };
 document.getElementById('toggleIso').onclick = () => { config.show_isotherms = !config.show_isotherms; refresh(); };
 document.getElementById('toggleWalls').onclick = () => { config.show_walls = config.show_walls === false; refresh(); };
@@ -304,7 +304,7 @@ document.getElementById('openEditor').onclick = () => {
     config = e.detail.config;
     refresh();
   });
-  // Der Editor rendert sein Formular; hier interessiert nur der Vollbild-Plan.
+  // The editor renders its form; only the fullscreen plan matters here.
   document.body.appendChild(editor);
   editor.style.display = 'none';
   editor._openPlanEditor();

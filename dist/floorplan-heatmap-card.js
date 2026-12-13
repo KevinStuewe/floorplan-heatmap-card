@@ -1,9 +1,9 @@
 /**
  * floorplan-heatmap-card
- * Temperatur-Heatmap über einen Grundriss für Home Assistant.
+ * Temperature heatmap over a floor plan for Home Assistant.
  *
- * ERZEUGTE DATEI — nicht direkt bearbeiten.
- * Quellen liegen in src/, neu bauen mit: node build.mjs
+ * GENERATED FILE — do not edit directly.
+ * Sources live in src/, rebuild with: node build.mjs
  */
 (function () {
 'use strict';

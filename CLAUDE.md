@@ -14,10 +14,10 @@ the floor plan editor, and the config schema — read it before touching
 in code comments.
 
 Zero runtime dependencies, no bundler/framework — plain Web Components and
-Canvas 2D. Comments and commit messages in this repo are in German; write
-your own commit messages in English per global instructions, but match
-existing comment style (sparse, explaining *why* not *what*) if editing
-existing files.
+Canvas 2D. Code, comments, tests and commit messages are in English
+(older commits are partly German); match existing comment style (sparse,
+explaining *why* not *what*) if editing existing files. German belongs only
+in `README.de.md` and `src/locales/de.json`.
 
 ## Commands
 
@@ -48,7 +48,7 @@ IIFE. It has no module resolution — it just deletes import lines and
 - **New source files must be added to the `MODULES` array in `build.mjs`**,
   in an order that comes after their dependencies.
 - **All top-level `const`/`function`/`class` names across every `src/*.js`
-  file share one flat namespace.** The build fails fast with a "Namenskollision"
+  file share one flat namespace.** The build fails fast with a "Name collision"
   error if two files declare the same top-level name — pick unique names.
 - Regular ES `import`/`export` is still used within `src/` for editor/IDE
   support and for the test suite (tests import straight from `src/*.mjs`

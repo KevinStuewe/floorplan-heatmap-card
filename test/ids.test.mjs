@@ -5,7 +5,7 @@ import { normalizeConfig, safeId } from '../src/model.js';
 
 const rect = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 
-test('safeId lässt harmlose IDs unberührt und entfernt alles, was HTML/Selektoren sprengen kann', () => {
+test('safeId leaves harmless ids untouched and strips anything that could break HTML or selectors', () => {
   assert.equal(safeId('wz', 'r'), 'wz');
   assert.equal(safeId('room_1:2.a-b', 'r'), 'room_1:2.a-b');
   assert.equal(safeId(42, 'r'), '42');
@@ -18,7 +18,7 @@ test('safeId lässt harmlose IDs unberührt und entfernt alles, was HTML/Selekto
   assert.ok(safeId('x'.repeat(500), 'r').length <= 64);
 });
 
-test('normalizeConfig säubert IDs von Räumen, Wänden, Öffnungen und Sensoren', () => {
+test('normalizeConfig sanitizes ids of rooms, walls, openings and sensors', () => {
   const evil = '"><img src=x onerror=alert(1)>';
   const cfg = normalizeConfig({
     floorplan: {

@@ -1,7 +1,7 @@
 /**
- * Die 2,5D-Ansicht lässt sich nicht durch Hinsehen prüfen — also werden
- * hier die Eigenschaften festgenagelt, an denen man einen Fehler in der
- * Projektion sonst erst am schiefen Bild merken würde.
+ * The 2.5D view can't be checked by eye — so this pins down the
+ * properties where a projection bug would otherwise only show up as a
+ * skewed image.
  */
 
 import test from 'node:test';
@@ -21,7 +21,7 @@ const FLOORPLAN = normalizeConfig({
   },
 }).floorplan;
 
-const WALL_HEIGHT = 125; // 2,5 m bei 50 px/m
+const WALL_HEIGHT = 125; // 2.5 m at 50 px/m
 
 const make = (yawDeg, pitchDeg, width = 800, height = 500) =>
   createProjection({
@@ -34,10 +34,10 @@ const make = (yawDeg, pitchDeg, width = 800, height = 500) =>
     padding: 10,
   });
 
-test('die Bodenmatrix und project() beschreiben dieselbe Abbildung', () => {
-  // Beide sind unabhängig voneinander hergeleitet — die Matrix analytisch,
-  // project() direkt aus den Formeln. Weichen sie ab, läge die Heatmap
-  // gegenüber den Wänden verschoben.
+test('the floor matrix and project() describe the same mapping', () => {
+  // Both are derived independently — the matrix analytically, project()
+  // directly from the formulas. If they diverged, the heatmap would be
+  // offset from the walls.
   for (const [yaw, pitch] of [[0, 90], [-22, 58], [137, 33], [-95, 71]]) {
     const p = make(yaw, pitch);
     for (const [x, y] of [[0, 0], [700, 300], [355, 120], [-50, 400]]) {
@@ -45,19 +45,19 @@ test('die Bodenmatrix und project() beschreiben dieselbe Abbildung', () => {
       const [mx, my] = p.floorPoint(x, y);
       assert.ok(
         Math.abs(viaProject.x - mx) < 1e-6 && Math.abs(viaProject.y - my) < 1e-6,
-        `yaw=${yaw} pitch=${pitch} bei (${x},${y}): project=(${viaProject.x.toFixed(4)}, ${viaProject.y.toFixed(4)}) vs. Matrix=(${mx.toFixed(4)}, ${my.toFixed(4)})`
+        `yaw=${yaw} pitch=${pitch} at (${x},${y}): project=(${viaProject.x.toFixed(4)}, ${viaProject.y.toFixed(4)}) vs. Matrix=(${mx.toFixed(4)}, ${my.toFixed(4)})`
       );
     }
   }
 });
 
-test('unprojectFloor kehrt die Bodenabbildung exakt um', () => {
+test('unprojectFloor exactly inverts the floor mapping', () => {
   for (const [yaw, pitch] of [[0, 90], [-22, 58], [137, 33], [60, 15]]) {
     const p = make(yaw, pitch);
     for (const [x, y] of [[0, 0], [700, 300], [355, 120]]) {
       const screen = p.project(x, y, 0);
       const back = p.unprojectFloor(screen.x, screen.y);
-      assert.ok(back, 'die Matrix muss umkehrbar sein');
+      assert.ok(back, 'the matrix must be invertible');
       assert.ok(
         Math.abs(back.x - x) < 1e-4 && Math.abs(back.y - y) < 1e-4,
         `yaw=${yaw} pitch=${pitch}: (${x},${y}) → (${back.x.toFixed(4)}, ${back.y.toFixed(4)})`
@@ -66,37 +66,37 @@ test('unprojectFloor kehrt die Bodenabbildung exakt um', () => {
   }
 });
 
-test('bei 90° Höhenwinkel bleibt es exakt die Draufsicht', () => {
+test('at a 90° elevation angle the view stays exactly top-down', () => {
   const p = make(0, 90);
   const floor = p.project(200, 150, 0);
   const top = p.project(200, 150, WALL_HEIGHT);
-  assert.ok(Math.abs(floor.y - top.y) < 1e-9, 'ohne Neigung darf die Höhe nichts verschieben');
+  assert.ok(Math.abs(floor.y - top.y) < 1e-9, 'without tilt, height must not shift anything');
 
-  // Und die Abbildung ist eine reine Skalierung: gleiche Abstände bleiben gleich.
+  // And the mapping is a pure scaling: equal distances stay equal.
   const dx = p.project(400, 150, 0).x - p.project(200, 150, 0).x;
   const dy = p.project(200, 300, 0).y - p.project(200, 150, 0).y;
-  assert.ok(Math.abs(dx / 200 - dy / 150) < 1e-9, 'x und y müssen gleich skaliert werden');
+  assert.ok(Math.abs(dx / 200 - dy / 150) < 1e-9, 'x and y must be scaled equally');
 });
 
-test('geneigt ragen Wände nach oben ins Bild', () => {
+test('when tilted, walls rise upward in the image', () => {
   const p = make(-22, 58);
   const floor = p.project(200, 150, 0);
   const top = p.project(200, 150, WALL_HEIGHT);
-  assert.ok(top.y < floor.y - 5, `die Wandkrone muss über dem Fußpunkt liegen (${top.y.toFixed(1)} vs. ${floor.y.toFixed(1)})`);
-  assert.ok(Math.abs(top.x - floor.x) < 1e-9, 'senkrechte Kanten bleiben senkrecht');
+  assert.ok(top.y < floor.y - 5, `the wall top must lie above the base point (${top.y.toFixed(1)} vs. ${floor.y.toFixed(1)})`);
+  assert.ok(Math.abs(top.x - floor.x) < 1e-9, 'vertical edges stay vertical');
 });
 
-test('die Tiefe wächst zum Betrachter hin', () => {
+test('depth increases toward the viewer', () => {
   const p = make(0, 55);
-  // yaw = 0: größeres y ist weiter „vorne", also näher am Betrachter
-  // und muss weiter unten im Bild landen.
-  const hinten = p.project(200, 0, 0);
-  const vorne = p.project(200, 300, 0);
-  assert.ok(p.depthOf(200, 300) > p.depthOf(200, 0), 'Tiefenschlüssel muss nach vorn zunehmen');
-  assert.ok(vorne.y > hinten.y, 'näher am Betrachter heißt weiter unten im Bild');
+  // yaw = 0: larger y is further "front", i.e. closer to the viewer,
+  // and must end up lower in the image.
+  const back = p.project(200, 0, 0);
+  const front = p.project(200, 300, 0);
+  assert.ok(p.depthOf(200, 300) > p.depthOf(200, 0), 'depth key must increase toward the front');
+  assert.ok(front.y > back.y, 'closer to the viewer means lower in the image');
 });
 
-test('die ganze Szene passt in die Bühne', () => {
+test('the whole scene fits on the stage', () => {
   const width = 800, height = 500, padding = 10;
   for (const [yaw, pitch] of [[0, 90], [-22, 58], [137, 33], [-95, 71], [45, 15]]) {
     const p = make(yaw, pitch, width, height);
@@ -107,7 +107,7 @@ test('die ganze Szene passt in die Bühne', () => {
           assert.ok(
             s.x >= padding - 0.01 && s.x <= width - padding + 0.01 &&
             s.y >= padding - 0.01 && s.y <= height - padding + 0.01,
-            `yaw=${yaw} pitch=${pitch}: (${x},${y},${z}) landet bei (${s.x.toFixed(1)}, ${s.y.toFixed(1)}) außerhalb`
+            `yaw=${yaw} pitch=${pitch}: (${x},${y},${z}) lands at (${s.x.toFixed(1)}, ${s.y.toFixed(1)}) outside`
           );
         }
       }
@@ -115,16 +115,15 @@ test('die ganze Szene passt in die Bühne', () => {
   }
 });
 
-test('projectedAspect passt zum tatsächlich genutzten Bereich', () => {
+test('projectedAspect matches the area actually used', () => {
   for (const [yaw, pitch] of [[0, 90], [-22, 58], [137, 33]]) {
     const aspect = projectedAspect({
       floorplan: FLOORPLAN, yaw: yaw * DEG, pitch: pitch * DEG, wallHeight: WALL_HEIGHT,
     });
-    // Spannt man die Bühne in diesem Verhältnis auf, soll die Szene sie
-    // weitgehend ausfüllen. Exakt kann es nicht aufgehen, weil der Rand
-    // ein absoluter Pixelwert ist und sich nicht in ein Seitenverhältnis
-    // falten lässt — aber ein grob falsches Verhältnis würde hier als
-    // breiter leerer Streifen auffallen.
+    // A stage sized to this ratio should be mostly filled by the scene.
+    // It can't be exact, because the padding is an absolute pixel value
+    // that can't be folded into an aspect ratio — but a grossly wrong
+    // ratio would show up here as a wide empty strip.
     const height = 400, width = height * aspect;
     const p = make(yaw, pitch, width, height);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -139,10 +138,10 @@ test('projectedAspect passt zum tatsächlich genutzten Bereich', () => {
     }
     const slackX = (width - 20) - (maxX - minX);
     const slackY = (height - 20) - (maxY - minY);
-    assert.ok(slackX > -0.5 && slackY > -0.5, `Szene läuft über den Rand hinaus (yaw=${yaw})`);
+    assert.ok(slackX > -0.5 && slackY > -0.5, `scene overflows the edge (yaw=${yaw})`);
     assert.ok(
       Math.min(slackX, slackY) < 0.5,
-      `mindestens eine Achse muss exakt aufgefüllt sein (yaw=${yaw}: ${slackX.toFixed(1)} / ${slackY.toFixed(1)})`
+      `at least one axis must be filled exactly (yaw=${yaw}: ${slackX.toFixed(1)} / ${slackY.toFixed(1)})`
     );
     assert.ok(
       slackX / width < 0.06 && slackY / height < 0.06,
@@ -151,29 +150,29 @@ test('projectedAspect passt zum tatsächlich genutzten Bereich', () => {
   }
 });
 
-test('eine Drehung um 360° landet wieder am Ausgangspunkt', () => {
+test('a 360° rotation returns to the starting point', () => {
   const a = make(30, 58).project(355, 120, 60);
   const b = make(390, 58).project(355, 120, 60);
   assert.ok(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6);
 });
 
-test('der Höhenwinkel wird auf den umkehrbaren Bereich begrenzt', () => {
+test('the elevation angle is clamped to the invertible range', () => {
   assert.equal(clampPitch(0), 12);
   assert.equal(clampPitch(-40), 12);
   assert.equal(clampPitch(140), 90);
   assert.equal(clampPitch(58), 58);
 });
 
-/* --- Wandzerlegung ------------------------------------------------- */
+/* --- Wall splitting ------------------------------------------------ */
 
 const WALL = { x1: 0, y1: 0, x2: 400, y2: 0, type: 'interior' };
 
-test('eine Wand ohne Öffnung ist ein einziges durchgehendes Stück', () => {
+test('a wall without openings is a single continuous piece', () => {
   assert.deepEqual(wallGaps(WALL, []), [[0, 1]]);
   assert.deepEqual(wallCovers(WALL, []), []);
 });
 
-test('Lücken und Öffnungen zerlegen die Wand lückenlos', () => {
+test('gaps and openings split the wall without leaving gaps', () => {
   const openings = [
     { id: 'o1', x: 100, y: 0, angle: 0, width: 40, type: 'door' },
     { id: 'o2', x: 300, y: 0, angle: 0, width: 60, type: 'window' },
@@ -181,20 +180,20 @@ test('Lücken und Öffnungen zerlegen die Wand lückenlos', () => {
   const gaps = wallGaps(WALL, openings);
   const covers = wallCovers(WALL, openings);
 
-  assert.equal(covers.length, 2, 'beide Öffnungen müssen der Wand zugeordnet werden');
+  assert.equal(covers.length, 2, 'both openings must be assigned to the wall');
   const total =
     gaps.reduce((sum, [a, b]) => sum + (b - a), 0) +
     covers.reduce((sum, c) => sum + (c.t1 - c.t0), 0);
-  assert.ok(Math.abs(total - 1) < 1e-9, `Stücke und Öffnungen müssen zusammen die ganze Wand ergeben, waren ${total}`);
+  assert.ok(Math.abs(total - 1) < 1e-9, `pieces and openings must add up to the whole wall, were ${total}`);
 });
 
-test('eine quer stehende Öffnung gehört nicht zu dieser Wand', () => {
-  const quer = [{ id: 'o', x: 200, y: 0, angle: Math.PI / 2, width: 40, type: 'door' }];
-  assert.deepEqual(wallCovers(WALL, quer), []);
-  assert.deepEqual(wallGaps(WALL, quer), [[0, 1]]);
+test('a perpendicular opening does not belong to this wall', () => {
+  const crosswise = [{ id: 'o', x: 200, y: 0, angle: Math.PI / 2, width: 40, type: 'door' }];
+  assert.deepEqual(wallCovers(WALL, crosswise), []);
+  assert.deepEqual(wallGaps(WALL, crosswise), [[0, 1]]);
 });
 
-test('eine Öffnung abseits der Wand wird nicht zugeordnet', () => {
-  const fern = [{ id: 'o', x: 200, y: 90, angle: 0, width: 40, type: 'door' }];
-  assert.deepEqual(wallCovers(WALL, fern, 8), []);
+test('an opening away from the wall is not assigned to it', () => {
+  const distant = [{ id: 'o', x: 200, y: 90, angle: 0, width: 40, type: 'door' }];
+  assert.deepEqual(wallCovers(WALL, distant, 8), []);
 });

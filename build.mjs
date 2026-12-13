@@ -77,7 +77,7 @@ for (const file of MODULES) {
 
   for (const name of topLevelNames(raw)) {
     if (seen.has(name)) {
-      console.error(`Namenskollision: "${name}" steht in ${seen.get(name)} und in ${file}.`);
+      console.error(`Name collision: "${name}" is declared in ${seen.get(name)} and in ${file}.`);
       process.exit(1);
     }
     seen.set(name, file);
@@ -104,10 +104,10 @@ for (const file of MODULES) {
 
 const bundle = `/**
  * floorplan-heatmap-card
- * Temperatur-Heatmap über einen Grundriss für Home Assistant.
+ * Temperature heatmap over a floor plan for Home Assistant.
  *
- * ERZEUGTE DATEI — nicht direkt bearbeiten.
- * Quellen liegen in src/, neu bauen mit: node build.mjs
+ * GENERATED FILE — do not edit directly.
+ * Sources live in src/, rebuild with: node build.mjs
  */
 (function () {
 'use strict';
