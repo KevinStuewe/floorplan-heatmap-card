@@ -1065,7 +1065,7 @@ class PlanEditor {
       const [cx, cy] = polygonCentroid(room.points);
       const area = roomAreaSqm(room, this.pxPerMeter);
       return `<g>
-        <polygon points="${pts}" data-kind="room" data-id="${room.id}"
+        <polygon points="${pts}" data-kind="room" data-id="${esc(room.id)}"
           fill="${selected ? 'rgba(59,109,243,0.20)' : 'rgba(126,150,190,0.10)'}"
           stroke="${selected ? '#3b6df3' : 'rgba(126,150,190,0.35)'}" stroke-width="1.5"
           vector-effect="non-scaling-stroke"/>
@@ -1104,7 +1104,7 @@ class PlanEditor {
       if (wall.free) {
         out.push(`<line x1="${wall.x1}" y1="${wall.y1}" x2="${wall.x2}" y2="${wall.y2}"
           stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"
-          data-kind="wall" data-id="${wall.id}"/>`);
+          data-kind="wall" data-id="${esc(wall.id)}"/>`);
       }
     }
     return out.join('');
@@ -1133,7 +1133,7 @@ class PlanEditor {
       }
       out.push(`<line x1="${o.x - hx}" y1="${o.y - hy}" x2="${o.x + hx}" y2="${o.y + hy}"
         stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"
-        data-kind="opening" data-id="${o.id}"/>`);
+        data-kind="opening" data-id="${esc(o.id)}"/>`);
     }
 
     if (this.tool === 'opening' && this._openingHover) {
@@ -1156,7 +1156,7 @@ class PlanEditor {
       return `<g>
         <circle cx="${s.x}" cy="${s.y}" r="${r}" fill="${selected ? '#3b6df3' : '#ff6b6b'}"
           stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"
-          data-kind="sensor" data-id="${s.id}"/>
+          data-kind="sensor" data-id="${esc(s.id)}"/>
         <text x="${s.x}" y="${s.y - r * 1.6}" text-anchor="middle" font-size="${this.px(12)}"
           fill="#e7eaf0" style="pointer-events:none" paint-order="stroke"
           stroke="rgba(11,14,20,0.85)" stroke-width="${this.px(3)}">${esc(label)}</text>
@@ -1220,7 +1220,7 @@ class PlanEditor {
     const handle = (x, y, owner, id, vertex) =>
       `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#3b6df3" stroke-width="2"
         vector-effect="non-scaling-stroke" style="cursor:grab"
-        data-kind="handle" data-owner="${owner}" data-id="${id}" data-vertex="${vertex}"/>`;
+        data-kind="handle" data-owner="${esc(owner)}" data-id="${esc(id)}" data-vertex="${esc(vertex)}"/>`;
 
     if (this.selection.kind === 'room') {
       const room = this.state.rooms.find((x) => x.id === this.selection.id);
@@ -1452,7 +1452,7 @@ class PlanEditor {
 
   /** Updates a list entry without rebuilding the sidebar. */
   _refreshRoomListEntry(room) {
-    const item = this.side.querySelector(`.item[data-kind="room"][data-id="${room.id}"]`);
+    const item = this.side.querySelector(`.item[data-kind="room"][data-id="${CSS.escape(room.id)}"]`);
     if (!item) return;
     const [title, sub] = item.querySelectorAll('.grow > div');
     if (title) title.textContent = room.name;
@@ -1615,7 +1615,7 @@ class PlanEditor {
     const lang = this.lang;
     const wrap = document.createElement('div');
     const sensorItems = this.state.sensors.map((s) => `
-      <div class="item ${this._isSelected('sensor', s.id) ? 'selected' : ''}" data-kind="sensor" data-id="${s.id}">
+      <div class="item ${this._isSelected('sensor', s.id) ? 'selected' : ''}" data-kind="sensor" data-id="${esc(s.id)}">
         <div class="grow">
           <div>${esc(s.name || s.entity || t(lang, 'planEditor.noEntity'))}</div>
           <div class="sub">${esc(s.entity ? this._entityValue(s.entity) || s.entity : t(lang, 'planEditor.noEntityAssigned'))}</div>
@@ -1623,7 +1623,7 @@ class PlanEditor {
       </div>`).join('') || `<div class="empty-note">${t(lang, 'planEditor.noSensorsYet')}</div>`;
 
     const roomItems = this.state.rooms.map((r) => `
-      <div class="item ${this._isSelected('room', r.id) ? 'selected' : ''}" data-kind="room" data-id="${r.id}">
+      <div class="item ${this._isSelected('room', r.id) ? 'selected' : ''}" data-kind="room" data-id="${esc(r.id)}">
         <div class="grow"><div>${esc(r.name)}</div>
         <div class="sub">${esc(this._roomSubLabel(r))}</div></div>
       </div>`).join('') || `<div class="empty-note">${t(lang, 'planEditor.noRoomsYet')}</div>`;

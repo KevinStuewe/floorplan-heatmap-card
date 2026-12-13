@@ -80,6 +80,16 @@ export function emptyFloorplan() {
   return { rooms: [], walls: [], openings: [], sensors: [] };
 }
 
+/**
+ * Ids come straight from the (possibly copy-pasted) card config and end up
+ * in HTML attributes and selectors. Keep them to a boring charset; anything
+ * empty after cleaning gets a fresh generated id.
+ */
+export function safeId(value, prefix) {
+  const id = String(value == null ? '' : value).replace(/[^\w:.-]/g, '').slice(0, 64);
+  return id || uid(prefix);
+}
+
 /** Fills in missing fields and repairs old/incomplete configs. */
 export function normalizeConfig(raw) {
   const config = { ...DEFAULTS, ...(raw || {}) };
@@ -87,14 +97,14 @@ export function normalizeConfig(raw) {
 
   fp.rooms = (fp.rooms || [])
     .map((r) => ({
-      id: r.id || uid('r'),
+      id: safeId(r.id, 'r'),
       name: r.name || 'Raum',
       points: (r.points || []).map((p) => [Number(p[0]) || 0, Number(p[1]) || 0]),
     }))
     .filter((r) => r.points.length >= 3);
 
   fp.walls = (fp.walls || []).map((w) => ({
-    id: w.id || uid('w'),
+    id: safeId(w.id, 'w'),
     x1: Number(w.x1) || 0,
     y1: Number(w.y1) || 0,
     x2: Number(w.x2) || 0,
@@ -103,7 +113,7 @@ export function normalizeConfig(raw) {
   }));
 
   fp.openings = (fp.openings || []).map((o) => ({
-    id: o.id || uid('o'),
+    id: safeId(o.id, 'o'),
     x: Number(o.x) || 0,
     y: Number(o.y) || 0,
     angle: Number(o.angle) || 0,
@@ -117,7 +127,7 @@ export function normalizeConfig(raw) {
   }));
 
   fp.sensors = (fp.sensors || []).map((s) => ({
-    id: s.id || uid('s'),
+    id: safeId(s.id, 's'),
     x: Number(s.x) || 0,
     y: Number(s.y) || 0,
     entity: s.entity || s.entity_id || '',
